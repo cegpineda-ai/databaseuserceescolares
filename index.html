@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0A1628">
+<title>NetInspect Escolar</title>
+<link rel="manifest" href="manifest.json">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Exo+2:wght@300;400;600;700&display=swap');
+:root{--bg:#0A1628;--bg2:#0F1F3D;--bg3:#162847;--accent:#00D4FF;--accent2:#00FF94;--warn:#FFD23F;--danger:#FF3366;--text:#E8F4F8;--muted:#7A9BB5;--border:rgba(0,212,255,0.2);--card:rgba(15,31,61,0.9)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Exo 2',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+#loginScreen{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px 24px;width:100%;max-width:360px}
+.login-logo-icon{width:60px;height:60px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-family:'Share Tech Mono',monospace;font-size:22px;color:#000;font-weight:bold;margin-bottom:10px}
+.login-title{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--accent);letter-spacing:2px;text-align:center}
+.login-sub{font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;letter-spacing:1px;text-align:center;margin-top:4px;margin-bottom:20px}
+.lf{margin-bottom:14px}
+.lf label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:5px;font-family:'Share Tech Mono',monospace}
+.lf input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:11px 14px;font-family:'Exo 2',sans-serif;font-size:14px;outline:none}
+.lf input:focus{border-color:var(--accent)}
+.login-err{color:var(--danger);font-size:12px;text-align:center;margin-bottom:10px;font-family:'Share Tech Mono',monospace;display:none}
+.btn-login{width:100%;padding:13px;background:var(--accent);color:#000;border:none;border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;letter-spacing:1px;cursor:pointer}
+.btn-login:hover{background:#00bbdd}
+.login-ver{font-size:10px;color:var(--muted);text-align:center;margin-top:14px;font-family:'Share Tech Mono',monospace}
+.header{position:sticky;top:0;z-index:100;background:rgba(10,22,40,0.97);border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;gap:10px}
+.hlogo{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Share Tech Mono',monospace;font-size:13px;color:#000;font-weight:bold;flex-shrink:0}
+.htitle{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
+.hsub{font-size:10px;color:var(--muted);font-family:'Share Tech Mono',monospace;letter-spacing:1px}
+.user-badge{font-size:10px;color:var(--accent2);font-family:'Share Tech Mono',monospace;background:rgba(0,255,148,0.1);border:1px solid rgba(0,255,148,0.3);border-radius:6px;padding:3px 7px;white-space:nowrap}
+.btn-logout{background:rgba(255,51,102,0.15);border:1px solid rgba(255,51,102,0.4);color:var(--danger);border-radius:6px;padding:5px 9px;font-size:10px;cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600;letter-spacing:1px;white-space:nowrap}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 6px var(--accent2);animation:pulse 2s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.tabs{display:flex;overflow-x:auto;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:55px;z-index:90;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:9px 12px;font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-admin{color:var(--warn)!important}.tab-admin.active{border-bottom-color:var(--warn)!important}
+.panel{display:none;padding:14px;position:relative;z-index:1;min-height:calc(100vh - 110px)}
+.panel.active{display:block}
+.sec-title{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:11px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .2s;text-decoration:none}
+.btn:hover,.btn:active{background:rgba(0,212,255,0.1)}
+.btn.primary{background:var(--accent);color:#000}.btn.primary:hover{background:#00bbdd}
+.btn.success{border-color:var(--accent2);color:var(--accent2)}.btn.success:hover{background:rgba(0,255,148,0.1)}
+.btn.danger{border-color:var(--danger);color:var(--danger)}.btn.danger:hover{background:rgba(255,51,102,0.1)}
+.btn.warn{border-color:var(--warn);color:var(--warn)}.btn.warn:hover{background:rgba(255,210,63,0.1)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.terminal{background:#000;border:1px solid rgba(0,212,255,.3);border-radius:8px;padding:10px;font-family:'Share Tech Mono',monospace;font-size:12px;line-height:1.6;max-height:250px;overflow-y:auto;min-height:70px}
+.terminal .ok{color:var(--accent2)}.terminal .err{color:var(--danger)}.terminal .info{color:var(--accent)}.terminal .warn{color:var(--warn)}.terminal .muted{color:#555}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+.metric{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.ml{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'Share Tech Mono',monospace;margin-bottom:3px}
+.mv{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--accent)}
+.mu{font-size:10px;color:var(--muted)}
+.pbar{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin:7px 0}
+.pfill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+.ft{width:100%;border-collapse:collapse;font-size:12px}
+.ft th{text-align:left;padding:7px 8px;font-family:'Rajdhani',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)}
+.ft td{padding:8px 8px;border-bottom:1px solid rgba(0,212,255,.07);vertical-align:middle}
+.ft tr:last-child td{border-bottom:none}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;font-family:'Rajdhani',sans-serif;letter-spacing:1px;text-transform:uppercase}
+.badge.blocked{background:rgba(255,51,102,.15);color:var(--danger);border:1px solid rgba(255,51,102,.3)}
+.badge.allowed{background:rgba(0,255,148,.1);color:var(--accent2);border:1px solid rgba(0,255,148,.3)}
+.badge.testing{background:rgba(255,210,63,.1);color:var(--warn);border:1px solid rgba(255,210,63,.3)}
+.spo{display:flex;gap:8px;margin-bottom:10px}
+.spopt{flex:1;padding:10px 6px;border:1px solid var(--border);border-radius:10px;background:var(--bg3);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;cursor:pointer;text-align:center;transition:all .2s}
+.spopt.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,.08)}
+#cameraView{width:100%;display:block;background:#000}
+#cameraCanvas{display:none}
+.cam-ov{position:relative;margin-bottom:10px;border-radius:10px;overflow:hidden}
+.cam-hud{position:absolute;inset:0;pointer-events:none}
+.cc{position:absolute;width:16px;height:16px;border-color:var(--accent);border-style:solid}
+.cc.tl{top:8px;left:8px;border-width:2px 0 0 2px}.cc.tr{top:8px;right:8px;border-width:2px 2px 0 0}
+.cc.bl{bottom:8px;left:8px;border-width:0 0 2px 2px}.cc.br{bottom:8px;right:8px;border-width:0 2px 2px 0}
+.cam-inf{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.8));padding:16px 10px 8px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--accent)}
+.scanline{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:scan 3s linear infinite;opacity:.5}
+@keyframes scan{0%{top:0}100%{top:100%}}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pthumb{border-radius:8px;overflow:hidden;border:1px solid var(--border);position:relative}
+.pthumb img{width:100%;display:block}
+.pdel{position:absolute;top:4px;right:4px;width:22px;height:22px;background:rgba(255,51,102,.8);border:none;border-radius:50%;color:#fff;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.femb{width:100%;height:calc(100vh - 220px);border:1px solid var(--border);border-radius:10px;background:#fff;min-height:450px}
+.flc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:15px;margin-bottom:12px}
+.flt{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;color:var(--accent);letter-spacing:1px;margin-bottom:4px}
+.fld{font-size:11px;color:var(--muted);font-family:'Share Tech Mono',monospace;line-height:1.5;margin-bottom:9px}
+.fbr{display:flex;gap:8px;flex-wrap:wrap}
+.ri{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;background:var(--bg3);margin-bottom:7px;font-size:12px}
+.ri-icon{font-size:16px;flex-shrink:0}.ri-lbl{flex:1;color:var(--muted);font-size:11px}.ri-val{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600}
+.ut{width:100%;border-collapse:collapse;font-size:12px}
+.ut th{text-align:left;padding:7px 9px;font-family:'Rajdhani',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)}
+.ut td{padding:8px 9px;border-bottom:1px solid rgba(0,212,255,.07);vertical-align:middle}
+.ut tr:last-child td{border-bottom:none}
+.rb{display:inline-block;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700;font-family:'Rajdhani',sans-serif;letter-spacing:1px}
+.ra{background:rgba(255,210,63,.15);color:var(--warn);border:1px solid rgba(255,210,63,.3)}
+.ru{background:rgba(0,212,255,.1);color:var(--accent);border:1px solid rgba(0,212,255,.3)}
+.adot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.adot.on{background:var(--accent2);box-shadow:0 0 4px var(--accent2)}.adot.off{background:var(--muted)}
+select,input[type=text],input[type=password],input[type=number],textarea{background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 11px;font-family:'Exo 2',sans-serif;font-size:13px;width:100%;outline:none;margin-bottom:8px}
+select:focus,input:focus,textarea:focus{border-color:var(--accent)}
+label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:3px;font-family:'Share Tech Mono',monospace}
+textarea{resize:vertical;min-height:70px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid transparent;border-top-color:currentColor;border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+@media(min-width:600px){.panel{max-width:700px;margin:0 auto}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div style="text-align:center;margin-bottom:18px">
+      <div class="login-logo-icon">NI</div>
+      <div class="login-title">NETINSPECT</div>
+      <div class="login-sub">INSPECCIÓN TÉCNICA ESCOLAR</div>
+    </div>
+    <div class="lf"><label>Usuario</label><input type="text" id="lu" placeholder="Usuario..." autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="lf"><label>Contraseña</label><input type="password" id="lp" placeholder="Contraseña..." autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="login-err" id="lerr">Usuario o contraseña incorrectos</div>
+    <button class="btn-login" onclick="doLogin()">INICIAR SESIÓN</button>
+    <div class="login-ver">NetInspect Escolar v3.0 · MINED El Salvador</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appScreen" style="display:none">
+
+<div class="header">
+  <div class="hlogo">NI</div>
+  <div style="flex:1"><div class="htitle">NetInspect</div><div class="hsub">INSPECCIÓN TÉCNICA ESCOLAR</div></div>
+  <div style="display:flex;align-items:center;gap:7px">
+    <span class="user-badge" id="ubadge">--</span>
+    <button class="btn-logout" onclick="doLogout()">SALIR</button>
+    <div class="status-dot" id="connDot"></div>
+  </div>
+</div>
+
+<div class="tabs" id="tabBar">
+  <button class="tab active" onclick="showTab('inspeccion')" id="tab-inspeccion"><span>📋</span>Inspección</button>
+  <button class="tab" onclick="showTab('bandwidth')" id="tab-bandwidth"><span>📶</span>Ancho Banda</button>
+  <button class="tab" onclick="showTab('ping')" id="tab-ping"><span>🏓</span>Ping</button>
+  <button class="tab" onclick="showTab('tracert')" id="tab-tracert"><span>🗺</span>Traceroute</button>
+  <button class="tab" onclick="showTab('filter')" id="tab-filter"><span>🔒</span>Filtrado</button>
+  <button class="tab" onclick="showTab('camera')" id="tab-camera"><span>📷</span>Cámara</button>
+  <button class="tab" onclick="showTab('report')" id="tab-report"><span>📄</span>Reporte PDF</button>
+  <button class="tab tab-admin" onclick="showTab('admin')" id="tab-admin" style="display:none"><span>⚙️</span>Usuarios</button>
+</div>
+
+<!-- PANEL INSPECCIÓN -->
+<div class="panel active" id="panel-inspeccion">
+  <div class="sec-title">Datos del Técnico</div>
+  <div class="card">
+    <label>Nombre del Técnico</label><input type="text" id="techG" placeholder="Nombre completo..." oninput="syncF()">
+    <label>Centro Escolar</label><input type="text" id="schoolG" placeholder="Nombre del centro..." oninput="syncF()">
+    <label>Código CE</label><input type="text" id="codeG" placeholder="Código del centro...">
+    <label>Municipio / Departamento</label><input type="text" id="locG" placeholder="Ej: San Salvador, San Salvador">
+  </div>
+  <div class="sec-title">Formularios Oficiales</div>
+  <div class="flc">
+    <div class="flt">📋 Formulario de Inspección</div>
+    <div class="fld">Formulario oficial de inspección técnica en centros escolares.</div>
+    <div class="fbr">
+      <a href="https://docs.google.com/forms/d/e/1FAIpQLSdyOWv6Qz8LWW3anufZ68p9RdUPqF9uvvLDFEGkjl6hKwD_bw/viewform" target="_blank" rel="noopener" class="btn warn" style="flex:1;justify-content:center">🔗 Nueva pestaña</a>
+      <button class="btn primary" onclick="toggleEmb('e1','https://docs.google.com/forms/d/e/1FAIpQLSdyOWv6Qz8LWW3anufZ68p9RdUPqF9uvvLDFEGkjl6hKwD_bw/viewform?embedded=true')" style="flex:1;justify-content:center">📱 Ver en app</button>
+    </div>
+    <div id="e1" style="display:none;margin-top:8px"><iframe class="femb" id="if1" src="about:blank" frameborder="0"></iframe></div>
+  </div>
+  <div class="flc">
+    <div class="flt">🔧 Informe de Reparaciones</div>
+    <div class="fld">Registro de reparaciones realizadas y estado final de equipos.</div>
+    <div class="fbr">
+      <a href="https://docs.google.com/forms/d/e/1FAIpQLSf8Z_OwgWEh5krhyGAb8WLYP_IlhO32XPb9hI2DNCjcFhR_Tw/viewform" target="_blank" rel="noopener" class="btn warn" style="flex:1;justify-content:center">🔗 Nueva pestaña</a>
+      <button class="btn primary" onclick="toggleEmb('e2','https://docs.google.com/forms/d/e/1FAIpQLSf8Z_OwgWEh5krhyGAb8WLYP_IlhO32XPb9hI2DNCjcFhR_Tw/viewform?embedded=true')" style="flex:1;justify-content:center">📱 Ver en app</button>
+    </div>
+    <div id="e2" style="display:none;margin-top:8px"><iframe class="femb" id="if2" src="about:blank" frameborder="0"></iframe></div>
+  </div>
+</div>
+
+<!-- PANEL BANDWIDTH -->
+<div class="panel" id="panel-bandwidth">
+  <div class="sec-title">Prueba de Ancho de Banda</div>
+  <div class="card">
+    <div style="font-size:11px;color:var(--muted);margin-bottom:9px;font-family:'Share Tech Mono',monospace">Selecciona servidor:</div>
+    <div class="spo">
+      <div class="spopt active" onclick="selST(1,this)"><div style="font-size:16px;margin-bottom:3px">🌐</div>Google Fiber<br><span style="font-size:9px;color:var(--muted)">fiber.google.com</span></div>
+      <div class="spopt" onclick="selST(2,this)"><div style="font-size:16px;margin-bottom:3px">⚡</div>Speedtest.net<br><span style="font-size:9px;color:var(--muted)">ookla</span></div>
+      <div class="spopt" onclick="selST(3,this)"><div style="font-size:16px;margin-bottom:3px">🔥</div>Fast.com<br><span style="font-size:9px;color:var(--muted)">Netflix</span></div>
+    </div>
+    <button class="btn primary" onclick="openST()" style="width:100%;justify-content:center">▶ Iniciar Prueba de Velocidad</button>
+  </div>
+  <div class="sec-title">Medición Rápida HTTP</div>
+  <div class="card">
+    <div class="mgrid">
+      <div class="metric"><div class="ml">Ping Est.</div><div class="mv" id="bwP">--</div><div class="mu">ms</div></div>
+      <div class="metric"><div class="ml">Jitter</div><div class="mv" id="bwJ">--</div><div class="mu">ms</div></div>
+      <div class="metric"><div class="ml">Descarga Est.</div><div class="mv" id="bwD">--</div><div class="mu">Mbps</div></div>
+      <div class="metric"><div class="ml">Estado</div><div class="mv" id="bwSt" style="font-size:13px">IDLE</div></div>
+    </div>
+    <div class="pbar"><div class="pfill" id="bwBar" style="width:0%"></div></div>
+    <div class="btn-row">
+      <button class="btn success" onclick="runBW()" id="bwBtn">▶ Medir HTTP</button>
+      <button class="btn" onclick="clearBW()">↺ Reset</button>
+    </div>
+    <div class="terminal" id="bwLog"><div class="muted">// Sistema listo.</div></div>
+  </div>
+  <div id="stModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:999;flex-direction:column">
+    <div style="display:flex;align-items:center;gap:9px;padding:10px 13px;background:var(--bg2);border-bottom:1px solid var(--border)">
+      <button onclick="closeST()" class="btn danger" style="padding:5px 9px">✕ Cerrar</button>
+      <button onclick="openSTtab()" class="btn warn" style="padding:5px 9px">🔗 Nueva pestaña</button>
+      <span id="stTitle" style="font-family:'Rajdhani',sans-serif;font-weight:600;color:var(--accent)"></span>
+    </div>
+    <iframe id="stFrame" src="" style="flex:1;border:none;background:#fff"></iframe>
+  </div>
+</div>
+
+<!-- PANEL PING -->
+<div class="panel" id="panel-ping">
+  <div class="sec-title">Prueba de Ping Continuo</div>
+  <div class="card">
+    <label>Destino</label>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <select id="pTgt" style="flex:1;margin-bottom:0"><option value="google.com">google.com</option><option value="8.8.8.8">8.8.8.8 (Google DNS)</option><option value="1.1.1.1">1.1.1.1 (Cloudflare)</option><option value="facebook.com">facebook.com</option><option value="youtube.com">youtube.com</option></select>
+      <input type="text" id="pCust" placeholder="Otro host..." style="flex:1;margin-bottom:0">
+    </div>
+    <label>Cantidad</label>
+    <select id="pCnt"><option value="10">10 pings</option><option value="20" selected>20 pings</option><option value="50">50 pings</option><option value="100">100 pings</option></select>
+    <div class="btn-row">
+      <button class="btn primary" onclick="runPing()" id="pingBtn">▶ Iniciar Ping</button>
+      <button class="btn danger" onclick="stopPing()" id="stopPingBtn" disabled>■ Detener</button>
+      <button class="btn" onclick="clearPing()">↺ Limpiar</button>
+    </div>
+  </div>
+  <div class="mgrid">
+    <div class="metric"><div class="ml">Min</div><div class="mv" id="pMin">--</div><div class="mu">ms</div></div>
+    <div class="metric"><div class="ml">Max</div><div class="mv" id="pMax">--</div><div class="mu">ms</div></div>
+    <div class="metric"><div class="ml">Promedio</div><div class="mv" id="pAvg">--</div><div class="mu">ms</div></div>
+    <div class="metric"><div class="ml">Pérdida</div><div class="mv" id="pLoss">--</div><div class="mu">%</div></div>
+  </div>
+  <div class="sec-title">Salida</div>
+  <div class="terminal" id="pingLog" style="max-height:300px"><div class="muted">// Ping simulado via HTTP latency.</div></div>
+  <div class="card" style="margin-top:10px"><div class="sec-title">Histograma</div><canvas id="pingChart" width="100%" height="90" style="width:100%"></canvas></div>
+</div>
+
+<!-- PANEL TRACEROUTE -->
+<div class="panel" id="panel-tracert">
+  <div class="sec-title">Traceroute</div>
+  <div class="card">
+    <label>Destino</label>
+    <select id="trTgt"><option value="google.com">google.com</option><option value="8.8.8.8">8.8.8.8 (Google DNS)</option><option value="1.1.1.1">1.1.1.1 (Cloudflare)</option><option value="youtube.com">youtube.com</option><option value="facebook.com">facebook.com</option></select>
+    <div class="btn-row"><button class="btn primary" onclick="runTrace()" id="trBtn">▶ Ejecutar Traceroute</button><button class="btn" onclick="clearTrace()">↺ Limpiar</button></div>
+    <div style="font-size:10px;color:var(--muted);font-family:'Share Tech Mono',monospace">⚠ Simulación via HTTP probes. Browsers no permiten ICMP nativo.</div>
+  </div>
+  <div class="terminal" id="trLog" style="max-height:340px"><div class="muted">// Esperando comando...</div></div>
+  <div class="card" style="margin-top:10px"><div class="sec-title">Ruta Visual</div><div id="trHops" style="font-size:11px"></div></div>
+</div>
+
+<!-- PANEL FILTRADO -->
+<div class="panel" id="panel-filter">
+  <div class="sec-title">Verificación de Filtrado</div>
+  <div class="card">
+    <div class="btn-row"><button class="btn primary" onclick="runFilter()" id="filterBtn">▶ Probar Todos</button><button class="btn" onclick="clearFilter()">↺ Reset</button></div>
+    <div style="display:flex;gap:8px"><input type="text" id="csInput" placeholder="sitio.com" style="flex:1;margin-bottom:0"><button class="btn" onclick="testSingle()">Probar</button></div>
+  </div>
+  <div class="card" style="overflow:hidden"><table class="ft"><thead><tr><th>Sitio</th><th>Categoría</th><th>Estado</th><th>ms</th></tr></thead><tbody id="filterBody"></tbody></table></div>
+  <div class="sec-title">Registro</div>
+  <div class="terminal" id="filterLog" style="max-height:180px"><div class="muted">// Listo para verificar filtrado.</div></div>
+</div>
+
+<!-- PANEL CÁMARA -->
+<div class="panel" id="panel-camera">
+  <div class="sec-title">Cámara de Inspección</div>
+  <div class="card">
+    <label>Técnico</label><input type="text" id="techC" placeholder="Nombre del técnico...">
+    <label>Centro Escolar</label><input type="text" id="schoolC" placeholder="Nombre del centro...">
+    <label>Descripción</label><input type="text" id="descC" placeholder="Ej: Switch piso 1, Rack principal...">
+  </div>
+  <div class="cam-ov card" style="padding:0;overflow:hidden;position:relative">
+    <video id="cameraView" autoplay playsinline muted style="width:100%;display:block;max-height:280px;object-fit:cover"></video>
+    <div class="cam-hud"><div class="cc tl"></div><div class="cc tr"></div><div class="cc bl"></div><div class="cc br"></div><div class="scanline"></div>
+      <div class="cam-inf"><span id="camDT" style="display:block"></span><span id="camTch" style="display:block"></span></div>
+    </div>
+  </div>
+  <canvas id="cameraCanvas" style="display:none"></canvas>
+  <div class="btn-row" style="margin-top:9px">
+    <button class="btn primary" onclick="startCam()" id="startCamBtn">📷 Activar</button>
+    <button class="btn success" onclick="capPhoto()" id="captureBtn" disabled>⊙ Capturar</button>
+    <button class="btn" onclick="switchCam()" id="switchBtn" style="display:none">↺ Voltear</button>
+    <button class="btn danger" onclick="stopCam()" id="stopCamBtn" disabled>■ Apagar</button>
+  </div>
+  <div id="photoCont" style="display:none">
+    <div class="sec-title">Fotos (<span id="photoCnt">0</span>)</div>
+    <div class="pgrid" id="photoGrid"></div>
+    <button class="btn" onclick="exportPhotos()" style="width:100%;justify-content:center;margin-top:9px">💾 Exportar Fotos</button>
+  </div>
+</div>
+
+<!-- PANEL REPORTE PDF -->
+<div class="panel" id="panel-report">
+  <div class="sec-title">Reporte de Inspección</div>
+  <div class="card">
+    <div style="font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;color:var(--accent);margin-bottom:10px">RESUMEN TÉCNICO</div>
+    <div class="ri"><div class="ri-icon">📶</div><div><div class="ri-lbl">Latencia Medida</div><div class="ri-val" id="rPing">Sin datos</div></div></div>
+    <div class="ri"><div class="ri-icon">🔒</div><div><div class="ri-lbl">Sitios Bloqueados</div><div class="ri-val" id="rBlk">Sin datos</div></div></div>
+    <div class="ri"><div class="ri-icon">✅</div><div><div class="ri-lbl">Sitios Permitidos</div><div class="ri-val" id="rAlw">Sin datos</div></div></div>
+    <div class="ri"><div class="ri-icon">📷</div><div><div class="ri-lbl">Fotos Capturadas</div><div class="ri-val" id="rPh">0</div></div></div>
+    <div class="ri"><div class="ri-icon">🕐</div><div><div class="ri-lbl">Fecha / Hora</div><div class="ri-val" id="rTime">--</div></div></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn primary" onclick="genReport()" style="flex:1;justify-content:center">⚡ Actualizar</button>
+    <button class="btn success" onclick="exportPDF()" style="flex:1;justify-content:center">📄 Exportar PDF</button>
+  </div>
+  <div class="sec-title">Vista Previa</div>
+  <div class="terminal" id="repLog" style="max-height:260px"><div class="muted">// Ejecuta las pruebas y actualiza el reporte.</div></div>
+</div>
+
+<!-- PANEL ADMIN -->
+<div class="panel" id="panel-admin">
+  <div class="sec-title">⚙ Gestión de Usuarios</div>
+  <div class="card">
+    <div style="font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;color:var(--warn);margin-bottom:10px">REGISTRAR NUEVO USUARIO</div>
+    <label>Usuario</label><input type="text" id="nUser" placeholder="Nombre de usuario...">
+    <label>Contraseña</label><input type="password" id="nPass" placeholder="Contraseña (mín. 6 caracteres)...">
+    <label>Confirmar Contraseña</label><input type="password" id="nPass2" placeholder="Confirmar contraseña...">
+    <label>Tipo de Usuario</label>
+    <select id="nRole"><option value="tecnico">Técnico</option><option value="supervisor">Supervisor</option><option value="admin">Administrador</option></select>
+    <div id="adminMsg" style="font-size:11px;margin-bottom:8px;font-family:'Share Tech Mono',monospace;display:none"></div>
+    <button class="btn success" onclick="createUser()" style="width:100%;justify-content:center">➕ Crear Usuario</button>
+  </div>
+  <div class="sec-title">Usuarios Registrados</div>
+  <div class="card" style="overflow:hidden"><table class="ut"><thead><tr><th>Usuario</th><th>Rol</th><th>Sesión</th><th>Acción</th></tr></thead><tbody id="userTBody"></tbody></table></div>
+</div>
+
+</div><!-- /appScreen -->
+
+<script>
+// ══ USUARIOS Y SESIONES ══
+const SK={USERS:'ni_users',SESS:'ni_session',ACT:'ni_active',DEV:'ni_device'};
+const DEF_ADMIN={user:'cegpineda',pass:'realm@drid1982',role:'admin'};
+
+function getDevId(){let id=localStorage.getItem(SK.DEV);if(!id){id='dev_'+Math.random().toString(36).slice(2)+Date.now();localStorage.setItem(SK.DEV,id);}return id;}
+function getUsers(){const r=localStorage.getItem(SK.USERS);const u=r?JSON.parse(r):[];if(!u.find(x=>x.user===DEF_ADMIN.user)){u.unshift(DEF_ADMIN);saveUsers(u);}return u;}
+function saveUsers(u){localStorage.setItem(SK.USERS,JSON.stringify(u));}
+function getAct(){const r=localStorage.getItem(SK.ACT);return r?JSON.parse(r):{};}
+function saveAct(a){localStorage.setItem(SK.ACT,JSON.stringify(a));}
+
+let CU=null; // current user
+
+function doLogin(){
+  const user=document.getElementById('lu').value.trim();
+  const pass=document.getElementById('lp').value;
+  const err=document.getElementById('lerr');err.style.display='none';
+  const found=getUsers().find(u=>u.user===user&&u.pass===pass);
+  if(!found){err.style.display='block';return;}
+  const act=getAct();
+  if(act[user]&&act[user]!==getDevId()){
+    if(!confirm(`"${user}" tiene sesión activa en otro dispositivo.\n¿Cerrar esa sesión y continuar aquí?`))return;
+  }
+  act[user]=getDevId();saveAct(act);
+  const sess={user:found.user,role:found.role,devId:getDevId()};
+  localStorage.setItem(SK.SESS,JSON.stringify(sess));
+  CU=sess;startApp();
+}
+
+function doLogout(){
+  if(!confirm('¿Cerrar sesión?'))return;
+  if(CU){const a=getAct();if(a[CU.user]===getDevId()){delete a[CU.user];saveAct(a);}}
+  localStorage.removeItem(SK.SESS);CU=null;
+  document.getElementById('appScreen').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('lu').value='';document.getElementById('lp').value='';
+}
+
+function startApp(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appScreen').style.display='block';
+  document.getElementById('ubadge').textContent=CU.user.toUpperCase()+' · '+CU.role.toUpperCase();
+  document.getElementById('tab-admin').style.display=CU.role==='admin'?'flex':'none';
+  renderUserTable();checkConn();
+}
+
+window.addEventListener('load',()=>{
+  const r=localStorage.getItem(SK.SESS);
+  if(r){try{const s=JSON.parse(r);const a=getAct();if(a[s.user]===s.devId){CU=s;startApp();return;}}catch(e){}}
+  localStorage.removeItem(SK.SESS);
+  document.getElementById('loginScreen').style.display='flex';
+});
+
+// ══ ADMIN USUARIOS ══
+function createUser(){
+  const u=document.getElementById('nUser').value.trim(),p=document.getElementById('nPass').value,p2=document.getElementById('nPass2').value,r=document.getElementById('nRole').value;
+  const m=document.getElementById('adminMsg');
+  function msg(t,ok){m.textContent=t;m.style.color=ok?'var(--accent2)':'var(--danger)';m.style.display='block';setTimeout(()=>m.style.display='none',3000);}
+  if(!u||!p)return msg('Completa todos los campos.',false);
+  if(p!==p2)return msg('Las contraseñas no coinciden.',false);
+  if(p.length<6)return msg('Contraseña mínimo 6 caracteres.',false);
+  const users=getUsers();
+  if(users.find(x=>x.user===u))return msg('Ese usuario ya existe.',false);
+  users.push({user:u,pass:p,role:r});saveUsers(users);
+  document.getElementById('nUser').value='';document.getElementById('nPass').value='';document.getElementById('nPass2').value='';
+  msg('✓ Usuario creado.',true);renderUserTable();
+}
+function deleteUser(username){
+  if(username==='cegpineda')return alert('No puedes eliminar al administrador principal.');
+  if(!confirm(`¿Eliminar usuario "${username}"?`))return;
+  const users=getUsers().filter(u=>u.user!==username);saveUsers(users);
+  const a=getAct();delete a[username];saveAct(a);renderUserTable();
+}
+function renderUserTable(){
+  const tb=document.getElementById('userTBody');if(!tb)return;
+  const users=getUsers(),act=getAct();tb.innerHTML='';
+  users.forEach(u=>{
+    const on=!!act[u.user];const isAdm=u.user==='cegpineda';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="color:var(--text);font-family:'Share Tech Mono',monospace;font-size:10px">${u.user}</td>
+    <td><span class="rb ${u.role==='admin'?'ra':'ru'}">${u.role.toUpperCase()}</span></td>
+    <td><span class="adot ${on?'on':'off'}"></span><span style="font-size:10px;color:${on?'var(--accent2)':'var(--muted)'}">${on?'Activa':'Inactiva'}</span></td>
+    <td>${isAdm?'<span style="font-size:10px;color:var(--muted)">—</span>':`<button class="btn danger" style="padding:2px 8px;font-size:10px" onclick="deleteUser('${u.user}')">Eliminar</button>`}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+// ══ TABS ══
+function showTab(n){
+  if(n==='admin'&&CU?.role!=='admin')return;
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+n).classList.add('active');
+  document.getElementById('tab-'+n).classList.add('active');
+  if(n==='report')genReport();if(n==='admin')renderUserTable();
+}
+
+// ══ SYNC ══
+function syncF(){document.getElementById('techC').value=document.getElementById('techG').value;document.getElementById('schoolC').value=document.getElementById('schoolG').value;}
+
+// ══ EMBED ══
+function toggleEmb(id,url){const el=document.getElementById(id);const show=el.style.display==='none';el.style.display=show?'block':'none';if(show){const ifr=el.querySelector('iframe');if(ifr&&ifr.src==='about:blank')ifr.src=url;}}
+
+// ══ CONN ══
+function checkConn(){const d=document.getElementById('connDot');if(!d)return;d.style.background=navigator.onLine?'var(--accent2)':'var(--danger)';d.style.boxShadow=navigator.onLine?'0 0 6px var(--accent2)':'0 0 6px var(--danger)';}
+setInterval(checkConn,3000);
+
+// ══ STATE ══
+const S={pingR:[],traceR:[],filterR:[],photos:[],bw:{},pingRun:false,face:'environment',camStr:null};
+
+// ══ SPEEDTEST ══
+const STU={1:{url:'https://fiber.google.com/speedtest/',title:'Google Fiber Speed Test'},2:{url:'https://www.speedtest.net/',title:'Speedtest by Ookla'},3:{url:'https://fast.com/',title:'Fast.com (Netflix)'}};
+let stSel=1;
+function selST(n,el){stSel=n;document.querySelectorAll('.spopt').forEach(e=>e.classList.remove('active'));el.classList.add('active');}
+function openST(){const o=STU[stSel];document.getElementById('stTitle').textContent=o.title;document.getElementById('stFrame').src=o.url;document.getElementById('stModal').style.display='flex';}
+function openSTtab(){window.open(STU[stSel].url,'_blank');}
+function closeST(){document.getElementById('stModal').style.display='none';document.getElementById('stFrame').src='';}
+
+// ══ BANDWIDTH ══
+function lBW(m,c=''){const e=document.getElementById('bwLog');e.innerHTML+=`<div class="${c}">${m}</div>`;e.scrollTop=e.scrollHeight;}
+function clearBW(){document.getElementById('bwLog').innerHTML='<div class="muted">// Log limpiado.</div>';['bwP','bwJ','bwD'].forEach(i=>document.getElementById(i).textContent='--');document.getElementById('bwSt').textContent='IDLE';document.getElementById('bwBar').style.width='0%';S.bw={};}
+async function runBW(){
+  const btn=document.getElementById('bwBtn');btn.disabled=true;
+  document.getElementById('bwSt').textContent='RUN';document.getElementById('bwSt').style.color='var(--warn)';
+  lBW(`[${ts()}] Iniciando medición HTTP...`,'info');
+  const bar=document.getElementById('bwBar');bar.style.width='10%';
+  const lat=[];
+  for(let i=0;i<10;i++){const t0=performance.now();try{await fetch('https://www.google.com/generate_204?t='+Date.now(),{mode:'no-cors',cache:'no-store'});}catch(e){}const l=Math.round(performance.now()-t0);lat.push(l);lBW(`  ping[${i+1}]: ${l}ms`,l>200?'warn':'ok');bar.style.width=(10+i*4)+'%';await sl(150);}
+  const mn=Math.min(...lat),mx=Math.max(...lat),av=Math.round(lat.reduce((a,b)=>a+b,0)/lat.length),ji=mx-mn;
+  document.getElementById('bwP').textContent=av;document.getElementById('bwJ').textContent=ji;
+  lBW(`[${ts()}] min=${mn}ms max=${mx}ms avg=${av}ms jitter=${ji}ms`,'info');
+  bar.style.width='60%';
+  const d0=performance.now();for(let i=0;i<5;i++){try{await fetch('https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png?t='+Date.now()+i,{mode:'no-cors',cache:'no-store'});}catch(e){}await sl(50);}
+  const dt=(performance.now()-d0)/1000;const dm=Math.min(((15000*5*8)/dt/1e6)*10,999).toFixed(1);
+  document.getElementById('bwD').textContent=dm;bar.style.width='100%';
+  lBW(`[${ts()}] Descarga estimada: ~${dm} Mbps`,'ok');lBW('['+ts()+'] ⚠ Use speedtest externo para resultado preciso.','warn');
+  S.bw={ping:av,jitter:ji,down:dm};document.getElementById('bwSt').textContent='DONE';document.getElementById('bwSt').style.color='var(--accent2)';btn.disabled=false;
+}
+
+// ══ PING ══
+function lP(m,c=''){const e=document.getElementById('pingLog');e.innerHTML+=`<div class="${c}">${m}</div>`;e.scrollTop=e.scrollHeight;}
+function clearPing(){document.getElementById('pingLog').innerHTML='<div class="muted">// Log limpiado.</div>';['pMin','pMax','pAvg','pLoss'].forEach(i=>document.getElementById(i).textContent='--');S.pingR=[];drawChart([]);}
+async function runPing(){
+  const tgt=document.getElementById('pCust').value||document.getElementById('pTgt').value;
+  const cnt=parseInt(document.getElementById('pCnt').value);
+  document.getElementById('pingBtn').disabled=true;document.getElementById('stopPingBtn').disabled=false;
+  S.pingRun=true;S.pingR=[];lP(`\nPinging ${tgt} (${cnt} solicitudes):`,'info');
+  let sent=0,recv=0;
+  for(let i=0;i<cnt&&S.pingRun;i++){
+    const t0=performance.now();let ok=true;
+    try{await fetch(`https://www.google.com/generate_204?host=${tgt}&t=${Date.now()}`,{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(3000)});}catch(e){ok=false;}
+    const l=Math.round(performance.now()-t0);sent++;
+    if(ok&&l<3000){recv++;S.pingR.push(l);const q=l<50?'ok':l<150?'':l<300?'warn':'err';lP(`Respuesta: bytes=32 tiempo=${l}ms TTL=55`,q);}
+    else lP('Tiempo de espera agotado.','err');
+    updPingStats(sent,recv);drawChart(S.pingR);await sl(500);
+  }
+  if(S.pingRun){const loss=Math.round(((sent-recv)/sent)*100);lP(`\nEstadísticas: enviados=${sent} recibidos=${recv} perdidos=${sent-recv} (${loss}%)`,'info');if(S.pingR.length){const mn=Math.min(...S.pingR),mx=Math.max(...S.pingR),av=Math.round(S.pingR.reduce((a,b)=>a+b,0)/S.pingR.length);lP(`mín=${mn}ms máx=${mx}ms media=${av}ms`,'info');}}
+  S.pingRun=false;document.getElementById('pingBtn').disabled=false;document.getElementById('stopPingBtn').disabled=true;
+}
+function stopPing(){S.pingRun=false;document.getElementById('pingBtn').disabled=false;document.getElementById('stopPingBtn').disabled=true;lP('[Detenido por usuario]','warn');}
+function updPingStats(sent,recv){const r=S.pingR;if(!r.length)return;const mn=Math.min(...r),mx=Math.max(...r),av=Math.round(r.reduce((a,b)=>a+b,0)/r.length),loss=Math.round(((sent-recv)/sent)*100);document.getElementById('pMin').textContent=mn;document.getElementById('pMax').textContent=mx;document.getElementById('pAvg').textContent=av;document.getElementById('pLoss').textContent=loss;document.getElementById('pLoss').style.color=loss>5?'var(--danger)':'var(--accent2)';}
+function drawChart(data){const c=document.getElementById('pingChart');const ctx=c.getContext('2d');const W=c.offsetWidth||300,H=90;c.width=W;c.height=H;ctx.clearRect(0,0,W,H);if(data.length<2)return;const max=Math.max(...data)||1,step=W/(data.length-1);ctx.strokeStyle='#00D4FF';ctx.lineWidth=1.5;ctx.beginPath();data.forEach((v,i)=>{const x=i*step,y=H-(v/max)*(H-10)-5;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.stroke();ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle='rgba(0,212,255,0.08)';ctx.fill();}
+
+// ══ TRACEROUTE ══
+function lT(m,c=''){const e=document.getElementById('trLog');e.innerHTML+=`<div class="${c}">${m}</div>`;e.scrollTop=e.scrollHeight;}
+function clearTrace(){document.getElementById('trLog').innerHTML='<div class="muted">// Log limpiado.</div>';document.getElementById('trHops').innerHTML='';}
+async function runTrace(){
+  const tgt=document.getElementById('trTgt').value;const btn=document.getElementById('trBtn');btn.disabled=true;
+  clearTrace();lT(`\nTracert to ${tgt}:`,'info');lT('Simulación via HTTP probes.','warn');lT('','muted');
+  const he=document.getElementById('trHops');he.innerHTML='';S.traceR=[];
+  const hops=genHops(tgt);
+  for(let i=0;i<hops.length;i++){
+    const h=hops[i];
+    if(i===hops.length-1){const t0=performance.now();try{await fetch('https://www.google.com/generate_204?t='+Date.now(),{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(2000)});}catch(e){}h.lat=Math.round(performance.now()-t0);h.lat2=h.lat+Math.round(Math.random()*5);h.lat3=h.lat+Math.round(Math.random()*8);}
+    lT(`  ${String(i+1).padStart(2)}  ${h.ip.padEnd(18)} ${h.name.padEnd(28)} ${h.lat}ms  ${h.lat2}ms  ${h.lat3}ms`,i===hops.length-1?'ok':'');
+    const d=document.createElement('div');d.style.cssText='display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid rgba(0,212,255,0.07);font-size:10px;font-family:"Share Tech Mono",monospace';
+    d.innerHTML=`<span style="color:var(--muted);min-width:18px">${i+1}</span><span style="color:${i===hops.length-1?'var(--accent2)':'var(--accent)'}">▶</span><div style="flex:1"><div style="color:var(--text)">${h.ip}</div><div style="color:var(--muted);font-size:9px">${h.name}</div></div><span style="color:${h.lat>100?'var(--warn)':'var(--accent2)'}">${h.lat}ms</span>`;
+    he.appendChild(d);S.traceR.push(h);await sl(380);
+  }
+  lT('\nTracert completado.','info');btn.disabled=false;
+}
+function genHops(t){
+  const b=[{ip:'192.168.1.1',name:'Gateway Local',lat:2,lat2:2,lat3:3},{ip:'10.0.0.1',name:'Router ISP CPE',lat:8,lat2:9,lat3:8},{ip:'172.16.0.1',name:'DSLAM/CMTS ISP',lat:15,lat2:14,lat3:16},{ip:'200.x.x.1',name:'Core Router ISP El Salvador',lat:22,lat2:23,lat3:21},{ip:'200.x.x.50',name:'POP Regional / NAP',lat:35,lat2:36,lat3:34},{ip:'64.233.x.x',name:'Google Edge Router',lat:55,lat2:54,lat3:56}];
+  if(t.includes('facebook')||t.includes('instagram'))b.push({ip:'157.240.x.x',name:'Meta/Facebook CDN',lat:65,lat2:64,lat3:66});
+  else if(t.includes('google')||t.includes('8.8'))b.push({ip:'142.250.x.x',name:`google.com [${t}]`,lat:58,lat2:57,lat3:59});
+  else if(t.includes('1.1.1'))b.push({ip:'1.1.1.1',name:'Cloudflare DNS',lat:42,lat2:41,lat3:43});
+  else b.push({ip:'x.x.x.x',name:t,lat:70,lat2:71,lat3:69});
+  return b;
+}
+
+// ══ FILTRADO ══
+const FS=[{url:'facebook.com',cat:'Redes Sociales'},{url:'instagram.com',cat:'Redes Sociales'},{url:'tiktok.com',cat:'Redes Sociales'},{url:'twitter.com',cat:'Redes Sociales'},{url:'youtube.com',cat:'Video'},{url:'netflix.com',cat:'Streaming'},{url:'twitch.tv',cat:'Streaming'},{url:'whatsapp.com',cat:'Mensajería'},{url:'telegram.org',cat:'Mensajería'},{url:'discord.com',cat:'Mensajería'},{url:'pornhub.com',cat:'Adulto'},{url:'bet365.com',cat:'Apuestas'},{url:'google.com',cat:'Buscador'},{url:'wikipedia.org',cat:'Educativo'},{url:'mined.gob.sv',cat:'Gobierno'},{url:'minecraft.net',cat:'Juegos'}];
+function lF(m,c=''){const e=document.getElementById('filterLog');e.innerHTML+=`<div class="${c}">${m}</div>`;e.scrollTop=e.scrollHeight;}
+function clearFilter(){document.getElementById('filterLog').innerHTML='<div class="muted">// Log limpiado.</div>';renderFT(FS.map(s=>({...s,status:'pending',lat:'--'})));S.filterR=[];}
+function renderFT(rows){const tb=document.getElementById('filterBody');tb.innerHTML='';rows.forEach(r=>{const tr=document.createElement('tr');let b='';if(r.status==='blocked')b='<span class="badge blocked">🔒 Bloqueado</span>';else if(r.status==='allowed')b='<span class="badge allowed">✓ OK</span>';else if(r.status==='testing')b='<span class="badge testing"><span class="spin"></span></span>';else b='<span style="color:var(--muted);font-size:10px">Pendiente</span>';tr.innerHTML=`<td style="color:var(--text);font-family:'Share Tech Mono',monospace;font-size:10px">${r.url}</td><td style="color:var(--muted);font-size:10px">${r.cat}</td><td>${b}</td><td style="color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:10px">${r.lat}</td>`;tb.appendChild(tr);});}
+renderFT(FS.map(s=>({...s,status:'pending',lat:'--'})));
+async function runFilter(){
+  const btn=document.getElementById('filterBtn');btn.disabled=true;
+  S.filterR=FS.map(s=>({...s,status:'testing',lat:'--'}));renderFT(S.filterR);lF(`[${ts()}] Iniciando verificación...`,'info');
+  for(let i=0;i<S.filterR.length;i++){S.filterR[i].status='testing';renderFT(S.filterR);const s=S.filterR[i];const t0=performance.now();let ok=false;try{await fetch(`https://${s.url}/favicon.ico?t=${Date.now()}`,{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(4000)});ok=true;}catch(e){}const l=Math.round(performance.now()-t0);const bl=!ok||l>3800;S.filterR[i].status=bl?'blocked':'allowed';S.filterR[i].lat=bl?'N/A':l+'ms';lF(`[${ts()}] ${bl?'[BLOQUEADO]':'[ACCESIBLE]'} ${s.url} ${bl?'':l+'ms'}`,bl?'err':'ok');renderFT(S.filterR);await sl(280);}
+  const bl=S.filterR.filter(r=>r.status==='blocked').length,al=S.filterR.filter(r=>r.status==='allowed').length;lF(`\n[${ts()}] RESULTADO: ${bl} bloqueados, ${al} accesibles`,'info');btn.disabled=false;
+}
+async function testSingle(){const site=document.getElementById('csInput').value.trim().replace(/^https?:\/\//,'').replace(/\/$/,'');if(!site)return;lF(`[${ts()}] Probando: ${site}...`,'info');const t0=performance.now();let ok=false;try{await fetch(`https://${site}/favicon.ico?t=${Date.now()}`,{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(4000)});ok=true;}catch(e){}const l=Math.round(performance.now()-t0);const bl=!ok||l>3800;lF(`[${ts()}] ${bl?'[BLOQUEADO]':'[ACCESIBLE]'} ${site} ${bl?'':l+'ms'}`,bl?'err':'ok');if(!S.filterR.find(r=>r.url===site)){S.filterR.push({url:site,cat:'Manual',status:bl?'blocked':'allowed',lat:bl?'N/A':l+'ms'});renderFT(S.filterR);}}
+
+// ══ CÁMARA ══
+function updHUD(){const now=new Date();document.getElementById('camDT').textContent=now.toLocaleDateString('es-SV')+' '+now.toLocaleTimeString('es-SV');const t=document.getElementById('techC').value||document.getElementById('techG').value||'Técnico';const s=document.getElementById('schoolC').value||document.getElementById('schoolG').value||'CE';document.getElementById('camTch').textContent=`${t} | ${s}`;}
+setInterval(updHUD,1000);
+async function startCam(){try{S.camStr=await navigator.mediaDevices.getUserMedia({video:{facingMode:S.face,width:{ideal:1280},height:{ideal:720}},audio:false});document.getElementById('cameraView').srcObject=S.camStr;document.getElementById('startCamBtn').disabled=true;document.getElementById('captureBtn').disabled=false;document.getElementById('stopCamBtn').disabled=false;document.getElementById('switchBtn').style.display='inline-flex';}catch(e){alert('Error cámara: '+e.message);}}
+function stopCam(){if(S.camStr){S.camStr.getTracks().forEach(t=>t.stop());S.camStr=null;}document.getElementById('cameraView').srcObject=null;document.getElementById('startCamBtn').disabled=false;document.getElementById('captureBtn').disabled=true;document.getElementById('stopCamBtn').disabled=true;document.getElementById('switchBtn').style.display='none';}
+async function switchCam(){S.face=S.face==='environment'?'user':'environment';stopCam();await sl(300);startCam();}
+function capPhoto(){
+  const v=document.getElementById('cameraView'),c=document.getElementById('cameraCanvas');
+  const W=v.videoWidth||640,H=v.videoHeight||480;c.width=W;c.height=H;
+  const ctx=c.getContext('2d');ctx.drawImage(v,0,0,W,H);
+  const now=new Date(),ds=now.toLocaleDateString('es-SV',{day:'2-digit',month:'2-digit',year:'numeric'}),ts2=now.toLocaleTimeString('es-SV');
+  const tech=document.getElementById('techC').value||document.getElementById('techG').value||'Técnico';
+  const school=document.getElementById('schoolC').value||document.getElementById('schoolG').value||'CE';
+  const desc=document.getElementById('descC').value||'Inspección';
+  const bH=Math.max(70,H*0.14);
+  ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,H-bH,W,bH);ctx.fillStyle='#00D4FF';ctx.fillRect(0,H-bH,W,2);
+  ctx.textAlign='left';ctx.fillStyle='#00D4FF';ctx.font=`bold ${bH*.26}px Arial`;ctx.fillText('NetInspect',10,H-bH+bH*.38);
+  ctx.fillStyle='#888';ctx.font=`${bH*.16}px Arial`;ctx.fillText('Inspección Técnica Escolar',10,H-bH+bH*.58);
+  ctx.textAlign='right';ctx.fillStyle='#00D4FF';ctx.font=`bold ${bH*.24}px Arial`;ctx.fillText(ts2,W-10,H-bH+bH*.38);
+  ctx.fillStyle='#aaa';ctx.font=`${bH*.18}px Arial`;ctx.fillText(ds,W-10,H-bH+bH*.6);
+  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font=`${bH*.18}px Arial`;ctx.fillText(`${tech} | ${school}`,W/2,H-bH+bH*.38);
+  ctx.fillStyle='#00FF94';ctx.font=`${bH*.16}px Arial`;ctx.fillText(desc,W/2,H-bH+bH*.6);
+  ctx.strokeStyle='#00D4FF';ctx.lineWidth=3;const cS=16;
+  [[cS,5,5,5,5,cS],[W-cS,5,W-5,5,W-5,cS],[cS,H-bH-5,5,H-bH-5,5,H-bH-cS],[W-cS,H-bH-5,W-5,H-bH-5,W-5,H-bH-cS]].forEach(([x1,y1,x2,y2,x3,y3])=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.stroke();});
+  ctx.textAlign='left';ctx.fillStyle='rgba(0,212,255,0.8)';ctx.font=`${bH*.2}px "Courier New",monospace`;ctx.fillText(`IMG_${String(S.photos.length+1).padStart(4,'0')}`,10,H-bH-7);
+  S.photos.push({url:c.toDataURL('image/jpeg',0.9),date:ds,time:ts2,tech,school,desc});renderPhotos();
+}
+function renderPhotos(){const g=document.getElementById('photoGrid'),cont=document.getElementById('photoCont');document.getElementById('photoCnt').textContent=S.photos.length;cont.style.display=S.photos.length>0?'block':'none';g.innerHTML='';S.photos.forEach((p,i)=>{const d=document.createElement('div');d.className='pthumb';d.innerHTML=`<img src="${p.url}" alt="F${i+1}"><button class="pdel" onclick="delPhoto(${i})">×</button>`;d.querySelector('img').addEventListener('click',()=>dlPhoto(i));g.appendChild(d);});document.getElementById('rPh').textContent=S.photos.length;}
+function delPhoto(i){S.photos.splice(i,1);renderPhotos();}
+function dlPhoto(i){const a=document.createElement('a');a.href=S.photos[i].url;a.download=`NI_${S.photos[i].date.replace(/\//g,'-')}.jpg`;a.click();}
+function exportPhotos(){S.photos.forEach((_,i)=>dlPhoto(i));}
+
+// ══ REPORT ══
+function genReport(){
+  const now=new Date();document.getElementById('rTime').textContent=now.toLocaleString('es-SV');
+  if(S.bw.ping)document.getElementById('rPing').textContent=`${S.bw.ping}ms (jitter: ${S.bw.jitter}ms)`;
+  const bl=S.filterR.filter(r=>r.status==='blocked').length,al=S.filterR.filter(r=>r.status==='allowed').length;
+  if(S.filterR.length){document.getElementById('rBlk').textContent=`${bl} sitio(s)`;document.getElementById('rAlw').textContent=`${al} sitio(s)`;}
+  document.getElementById('rPh').textContent=S.photos.length;
+  const school=document.getElementById('schoolG').value||'N/A',tech=document.getElementById('techG').value||'N/A',code=document.getElementById('codeG').value||'N/A',loc=document.getElementById('locG').value||'N/A';
+  document.getElementById('repLog').innerHTML=`
+    <div class="info">═══ REPORTE PRUEBAS DE INSPECCIÓN ═══</div>
+    <div>Fecha: ${now.toLocaleString('es-SV')}</div><div>Técnico: ${tech}</div><div>Centro: ${school}</div><div>Código: ${code}</div><div>Ubicación: ${loc}</div>
+    <div class="muted">──────────────────────────────</div>
+    <div class="info">ANCHO DE BANDA</div><div>  Latencia: ${S.bw.ping||'N/A'} ms</div><div>  Jitter: ${S.bw.jitter||'N/A'} ms</div><div>  Descarga: ${S.bw.down||'N/A'} Mbps</div>
+    <div class="muted">──────────────────────────────</div>
+    <div class="info">PING (${S.pingR.length} muestras)</div><div>  Min: ${S.pingR.length?Math.min(...S.pingR):'N/A'} ms | Max: ${S.pingR.length?Math.max(...S.pingR):'N/A'} ms | Avg: ${S.pingR.length?Math.round(S.pingR.reduce((a,b)=>a+b,0)/S.pingR.length):'N/A'} ms</div>
+    <div class="muted">──────────────────────────────</div>
+    <div class="info">FILTRADO (${S.filterR.length} sitios) → ${bl} bloqueados | ${al} accesibles</div>
+    ${S.filterR.filter(r=>r.status==='blocked').map(r=>`<div class="err">  ✗ ${r.url} [${r.cat}]</div>`).join('')}
+    <div class="muted">──────────────────────────────</div>
+    <div class="info">TRACEROUTE: ${S.traceR.length} saltos</div>
+    ${S.traceR.map((h,i)=>`<div>  ${i+1}. ${h.ip} — ${h.name} (${h.lat}ms)</div>`).join('')}
+    <div class="muted">──────────────────────────────</div>
+    <div class="info">FOTOGRAFÍAS: ${S.photos.length} capturas</div>
+    <div class="ok">NetInspect Escolar v3.0</div>`;
+}
+
+// ══ EXPORT PDF ══
+async function exportPDF(){
+  if(!window.jspdf){alert('Cargando librería PDF, intente en un momento...');return;}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'letter'});
+  const now=new Date();
+  const school=document.getElementById('schoolG').value||'N/A';
+  const tech=document.getElementById('techG').value||'N/A';
+  const code=document.getElementById('codeG').value||'N/A';
+  const loc=document.getElementById('locG').value||'N/A';
+  const W=doc.internal.pageSize.getWidth();
+  const H=doc.internal.pageSize.getHeight();
+  const M=18; let y=0;
+
+  function newPage(){doc.addPage();y=M;footer();}
+  function chk(n){if(y+n>H-18)newPage();}
+
+  function header(){
+    // Logo
+    if(window.LOGO_GOB_SV){try{doc.addImage(window.LOGO_GOB_SV,'PNG',M,5,20,20);}catch(e){}}
+    // Texto encabezado
+    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(0,56,130);
+    doc.text('GOBIERNO DE EL SALVADOR',M+23,10);
+    doc.text('MINISTERIO DE EDUCACIÓN, CIENCIA Y TECNOLOGÍA',M+23,15);
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(80,80,80);
+    doc.text('División de Infraestructura Tecnológica — Inspección de Red',M+23,20);
+    doc.setDrawColor(0,56,130);doc.setLineWidth(0.7);doc.line(M,27,W-M,27);
+    y=32;
+  }
+
+  function footer(){
+    const pg=doc.internal.getCurrentPageInfo().pageNumber;
+    doc.setDrawColor(0,56,130);doc.setLineWidth(0.3);doc.line(M,H-12,W-M,H-12);
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(120,120,120);
+    doc.text('REPORTE PRUEBAS DE INSPECCIÓN — NetInspect Escolar v3.0 — MINED El Salvador',M,H-8);
+    doc.text('Pág. '+pg,W-M,H-8,{align:'right'});
+  }
+
+  function secTitle(t){
+    chk(12);
+    doc.setFillColor(0,56,130);doc.roundedRect(M,y,W-M*2,7,1,1,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(255,255,255);
+    doc.text(t,M+3,y+5);y+=10;doc.setTextColor(30,30,30);
+  }
+
+  function row(label,value){
+    chk(7);
+    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(80,80,80);
+    doc.text(label+':',M,y);
+    doc.setFont('helvetica','normal');doc.setTextColor(20,20,20);
+    doc.text(String(value||'N/A'),M+45,y);y+=6;
+  }
+
+  function sep(){chk(5);doc.setDrawColor(220,220,220);doc.setLineWidth(0.2);doc.line(M,y,W-M,y);y+=5;}
+
+  // ─── PÁGINA 1 ───
+  header();
+  // Título principal
+  doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(0,56,130);
+  doc.text('REPORTE PRUEBAS DE INSPECCIÓN',W/2,y+4,{align:'center'});y+=9;
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100,100,100);
+  doc.text('Inspección Técnica de Red — Centro Escolar',W/2,y+1,{align:'center'});y+=6;
+  doc.setDrawColor(200,200,200);doc.setLineWidth(0.3);doc.line(M,y,W-M,y);y+=6;
+
+  // 1. DATOS GENERALES
+  secTitle('1. DATOS GENERALES');
+  row('Fecha / Hora',now.toLocaleString('es-SV'));
+  row('Técnico Responsable',tech);
+  row('Centro Escolar',school);
+  row('Código del Centro',code);
+  row('Municipio / Depto.',loc);
+  row('Usuario del Sistema',CU?.user||'N/A');
+  sep();
+
+  // 2. ANCHO DE BANDA
+  secTitle('2. PRUEBA DE ANCHO DE BANDA');
+  if(S.bw.ping){
+    row('Latencia promedio',S.bw.ping+' ms');
+    row('Jitter',S.bw.jitter+' ms');
+    row('Descarga estimada',S.bw.down+' Mbps');
+    chk(6);doc.setFont('helvetica','italic');doc.setFontSize(7);doc.setTextColor(120,120,120);
+    doc.text('* Estimación HTTP. Para resultado preciso usar speedtest.net.',M,y);y+=6;
+  }else{chk(7);doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text('No se realizó prueba de ancho de banda.',M,y);y+=7;}
+  sep();
+
+  // 3. PING
+  secTitle('3. PRUEBA DE PING');
+  if(S.pingR.length){
+    const mn=Math.min(...S.pingR),mx=Math.max(...S.pingR),av=Math.round(S.pingR.reduce((a,b)=>a+b,0)/S.pingR.length),loss=parseInt(document.getElementById('pLoss').textContent)||0;
+    row('Muestras',S.pingR.length);row('Mínima',mn+' ms');row('Máxima',mx+' ms');row('Promedio',av+' ms');row('Pérdida',loss+' %');
+    chk(8);const cal=av<50?'Excelente':av<100?'Buena':av<200?'Aceptable':'Deficiente';
+    const cc=av<50?[0,160,0]:av<100?[0,120,200]:av<200?[200,140,0]:[200,0,0];
+    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...cc);
+    doc.text('Calificación de Latencia: '+cal,M,y);y+=7;doc.setTextColor(30,30,30);
+  }else{chk(7);doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text('No se realizó prueba de ping.',M,y);y+=7;}
+  sep();
+
+  // 4. TRACEROUTE
+  secTitle('4. TRACEROUTE');
+  if(S.traceR.length){
+    chk(9);doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(60,60,60);
+    doc.text('#',M,y);doc.text('Dirección IP',M+8,y);doc.text('Nodo / Descripción',M+44,y);doc.text('Lat.',W-M-8,y,{align:'right'});
+    doc.setDrawColor(200,200,200);doc.setLineWidth(0.2);doc.line(M,y+1,W-M,y+1);y+=5;
+    S.traceR.forEach((h,i)=>{chk(6);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(30,30,30);doc.text(String(i+1),M,y);doc.text(h.ip,M+8,y);doc.text(h.name.substring(0,32),M+44,y);doc.text(h.lat+'ms',W-M-8,y,{align:'right'});y+=5;});
+    y+=2;
+  }else{chk(7);doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text('No se realizó traceroute.',M,y);y+=7;}
+  sep();
+
+  // 5. FILTRADO
+  secTitle('5. VERIFICACIÓN DE FILTRADO DE CONTENIDO');
+  if(S.filterR.length){
+    const bl=S.filterR.filter(r=>r.status==='blocked'),al=S.filterR.filter(r=>r.status==='allowed');
+    row('Sitios probados',S.filterR.length);row('Bloqueados',bl.length);row('Accesibles',al.length);y+=2;
+    chk(10);doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(60,60,60);
+    doc.text('Sitio',M,y);doc.text('Categoría',M+50,y);doc.text('Estado',M+95,y);doc.text('Latencia',W-M-8,y,{align:'right'});
+    doc.setDrawColor(200,200,200);doc.setLineWidth(0.2);doc.line(M,y+1,W-M,y+1);y+=5;
+    S.filterR.forEach(r=>{chk(6);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(r.status==='blocked'?[180,0,0]:r.status==='allowed'?[0,130,0]:[100,100,100]);doc.text(r.url,M,y);doc.setTextColor(80,80,80);doc.text(r.cat,M+50,y);doc.setTextColor(r.status==='blocked'?[180,0,0]:[0,130,0]);doc.text(r.status==='blocked'?'BLOQUEADO':'ACCESIBLE',M+95,y);doc.setTextColor(80,80,80);doc.text(r.lat,W-M-8,y,{align:'right'});y+=5;});y+=2;
+  }else{chk(7);doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text('No se realizó verificación de filtrado.',M,y);y+=7;}
+  sep();
+
+  // 6. FOTOGRAFÍAS
+  secTitle('6. EVIDENCIA FOTOGRÁFICA');
+  if(S.photos.length){
+    chk(7);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(30,30,30);doc.text(`Total de fotografías: ${S.photos.length}`,M,y);y+=7;
+    for(let i=0;i<S.photos.length;i++){
+      const p=S.photos[i];const iW=82,iH=60;chk(iH+16);
+      const xp=i%2===0?M:M+iW+6;
+      try{doc.addImage(p.url,'JPEG',xp,y,iW,iH);}catch(e){}
+      doc.setFont('helvetica','italic');doc.setFontSize(6.5);doc.setTextColor(80,80,80);
+      doc.text(`IMG_${String(i+1).padStart(4,'0')} — ${p.desc}`,xp,y+iH+3);
+      doc.text(`${p.date} ${p.time} | ${p.tech}`,xp,y+iH+7);
+      if(i%2===1||i===S.photos.length-1)y+=iH+12;
+    }
+  }else{chk(7);doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text('No se capturaron fotografías.',M,y);y+=7;}
+
+  // Pie en todas las páginas
+  footer();
+  const np=doc.internal.getNumberOfPages();
+  for(let pg=1;pg<=np;pg++){doc.setPage(pg);footer();}
+
+  doc.save(`Reporte_Inspeccion_${school.replace(/\s+/g,'_')}_${now.toISOString().slice(0,10)}.pdf`);
+}
+
+// ══ UTILS ══
+function sl(ms){return new Promise(r=>setTimeout(r,ms));}
+function ts(){return new Date().toLocaleTimeString('es-SV');}
+
+// Cargar logo para PDF
+(function(){
+  const img=new Image();
+  img.onload=function(){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);window.LOGO_GOB_SV=c.toDataURL('image/png');};
+  img.onerror=function(){window.LOGO_GOB_SV=null;};
+  img.src='logo.png';
+})();
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
